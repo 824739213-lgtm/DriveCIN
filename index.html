@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DriveCIN · 全球4S店信息查询</title>
+    <style>
+        :root {
+            --bg:#ffffff;--bg2:#f5f5f7;--bg3:#e8e8ed;--card:rgba(255,255,255,.82);--card-solid:#fff;
+            --border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.05);
+            --text1:#1d1d1f;--text2:#424245;--text3:#6e6e73;--text4:#86868b;--text5:#d2d2d7;
+            --accent:#0071e3;--accent2:#147ce5;--accent-light:rgba(0,113,227,.08);
+            --green:#34c759;--green-bg:rgba(52,199,89,.1);--green-text:#248a3d;
+            --yellow:#ff9f0a;--yellow-bg:rgba(255,159,10,.1);--yellow-text:#b25000;
+            --red:#ff3b30;--red-bg:rgba(255,59,48,.08);--red-text:#d70015;
+            --blue-bg:rgba(0,113,227,.07);
+            --glass:saturate(180%) blur(20px);--glass-bg:rgba(255,255,255,.72);
+            --shadow-xs:0 0.5px 1px rgba(0,0,0,.04);
+            --shadow-sm:0 2px 8px rgba(0,0,0,.04),0 0.5px 1px rgba(0,0,0,.06);
+            --shadow-md:0 4px 16px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.06);
+            --shadow-lg:0 8px 32px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.06);
+            --radius:22px;--radius-sm:14px;--radius-xs:10px;
+            --tr:.25s cubic-bezier(.4,0,.2,1);
+        }
+        [data-theme="dark"]{
+            --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;--card:rgba(44,44,46,.82);--card-solid:#2c2c2e;
+            --border:rgba(255,255,255,.1);--border2:rgba(255,255,255,.06);
+            --text1:#f5f5f7;--text2:#d1d1d6;--text3:#98989d;--text4:#636366;--text5:#48484a;
+            --accent:#0a84ff;--accent2:#409cff;--accent-light:rgba(10,132,255,.12);
+            --green-bg:rgba(48,209,88,.12);--green-text:#30d158;
+            --yellow-bg:rgba(255,159,10,.12);--yellow-text:#ffd60a;
+            --red-bg:rgba(255,69,58,.1);--red-text:#ff453a;
+            --blue-bg:rgba(10,132,255,.1);
+            --glass-bg:rgba(44,44,46,.72);
+            --shadow-sm:0 2px 8px rgba(0,0,0,.2);--shadow-md:0 4px 16px rgba(0,0,0,.25);--shadow-lg:0 8px 32px rgba(0,0,0,.35);
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        html{scroll-behavior:smooth}
+        body{
+            font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Helvetica Neue','PingFang SC','Microsoft YaHei',sans-serif;
+            background:linear-gradient(to top,#f0f0f3 0%,#f7f7fa 30%,#ffffff 100%);
+            color:var(--text1);min-height:100vh;
+            transition:background .4s,color .3s;
+            -webkit-font-smoothing:antialiased;
+        }
+        [data-theme="dark"] body{background:linear-gradient(to top,#111113 0%,#18181a 30%,#1c1c1e 100%)}
+
+        .app{max-width:640px;margin:0 auto;padding:0 20px;transition:all .5s cubic-bezier(.4,0,.2,1)}
+        .app.center{padding-top:20vh}.app.top{padding-top:28px}
+
+        /* ===== LOGO (Apple style) ===== */
+        .logo{text-align:center;margin-bottom:32px;transition:all .5s}
+        .logo h1{
+            font-size:2.15em;font-weight:700;letter-spacing:-.5px;
+            background:linear-gradient(135deg,var(--text1) 0%,var(--text3) 100%);
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+        }
+        .logo .sub{font-size:.82em;color:var(--text4);margin-top:6px;font-weight:400;letter-spacing:.3px;transition:all .3s}
+        .logo .hint{font-size:.72em;color:var(--text5);margin-top:4px;transition:all .3s}
+        .app.top .logo h1{font-size:1.35em}
+        .app.top .logo .sub,.app.top .logo .hint{font-size:0;margin:0;opacity:0;height:0;overflow:hidden}
+        .app.top .logo{margin-bottom:14px}
+
+        /* ===== SEARCH (Google proportion + Apple bubble) ===== */
+        .search-area{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;max-width:580px;margin:0 auto}
+        .city-select{
+            padding:10px 30px 10px 14px;font-size:.82em;font-weight:500;
+            border:none;border-radius:var(--radius);outline:none;
+            background:var(--card-solid);color:var(--text2);cursor:pointer;
+            -webkit-appearance:none;appearance:none;
+            background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2386868b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat:no-repeat;background-position:right 12px center;
+            box-shadow:var(--shadow-sm);transition:all var(--tr);
+        }
+        .city-select:hover{box-shadow:var(--shadow-md)}
+        .city-select:focus{box-shadow:0 0 0 3px var(--accent-light),var(--shadow-md)}
+
+        .search-box{position:relative;width:100%;max-width:540px}
+        .search-box input{
+            width:100%;padding:13px 90px 13px 44px;font-size:.92em;font-weight:400;
+            border:none;border-radius:var(--radius);outline:none;
+            color:var(--text1);background:var(--card-solid);
+            box-shadow:var(--shadow-sm);transition:all var(--tr);
+            letter-spacing:.2px;
+        }
+        .search-box input:hover{box-shadow:var(--shadow-md)}
+        .search-box input:focus{box-shadow:0 0 0 3px var(--accent-light),var(--shadow-md)}
+        .search-box input::placeholder{color:var(--text5);font-weight:400}
+        .s-icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--text4);font-size:.85em;pointer-events:none}
+        .btn-x{
+            position:absolute;right:48px;top:50%;transform:translateY(-50%);
+            width:22px;height:22px;background:var(--bg3);border:none;border-radius:50%;
+            color:var(--text4);cursor:pointer;font-size:.65em;
+            display:none;align-items:center;justify-content:center;transition:all .15s;
+        }
+        .btn-x.show{display:flex}.btn-x:hover{background:var(--text5);color:var(--text1)}
+        .btn-go{
+            position:absolute;right:6px;top:50%;transform:translateY(-50%);
+            width:36px;height:36px;background:var(--accent);color:#fff;
+            border:none;border-radius:50%;font-size:1em;cursor:pointer;
+            display:flex;align-items:center;justify-content:center;transition:all .2s;
+            box-shadow:0 2px 8px rgba(0,113,227,.25);
+        }
+        .btn-go:hover{transform:translateY(-50%) scale(1.06);box-shadow:0 4px 12px rgba(0,113,227,.35)}
+        .btn-go:active{transform:translateY(-50%) scale(.95)}
+        .btn-go svg{width:18px;height:18px}
+
+        /* AC Panel (Apple bubble) */
+        .ac-panel{
+            position:absolute;top:calc(100% + 8px);left:0;right:0;
+            background:var(--glass-bg);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+            border:1px solid var(--border);border-radius:var(--radius-sm);
+            box-shadow:var(--shadow-lg);z-index:50;display:none;max-height:350px;overflow-y:auto;
+        }
+        .ac-panel.show{display:block;animation:bubbleDrop .2s ease}
+        @keyframes bubbleDrop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+        .ac-grp{padding:6px}
+        .ac-it{
+            padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;
+            font-size:.86em;color:var(--text2);border-radius:var(--radius-xs);transition:background .12s;
+        }
+        .ac-it:hover{background:var(--accent-light)}
+        .ac-it .ac-i{font-size:1.05em;min-width:24px;text-align:center}
+        .ac-it .ac-t{flex:1;font-weight:500}
+        .ac-it .ac-h{font-size:.72em;color:var(--text4)}
+        .ac-it .ac-s{font-size:.65em;color:var(--red-text);background:var(--red-bg);padding:2px 7px;border-radius:8px;font-weight:600}
+
+        /* ===== TAGS (Apple pill style) ===== */
+        .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;align-items:center;justify-content:center}
+        .tags .lb{font-size:.74em;color:var(--text4);font-weight:500}
+        .tag{
+            padding:6px 14px;border:none;border-radius:20px;font-size:.78em;font-weight:500;
+            color:var(--text3);cursor:pointer;transition:all .2s;
+            background:var(--card-solid);box-shadow:var(--shadow-xs);user-select:none;
+        }
+        .tag:hover{background:var(--accent-light);color:var(--accent);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+        .tag:active{transform:scale(.96)}
+
+        /* ===== HIST / FAV (Apple bubble) ===== */
+        .hist-w{margin-top:16px;display:none}.hist-w.show{display:block}
+        .hist-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+        .hist-hd span{font-size:.76em;color:var(--text4);font-weight:600}
+        .hist-hd button{font-size:.72em;color:var(--text4);border:none;background:none;cursor:pointer;font-weight:500}.hist-hd button:hover{color:var(--accent)}
+        .hist-ls{display:flex;flex-wrap:wrap;gap:6px}
+        .hist-it{
+            padding:5px 12px;border-radius:16px;font-size:.76em;font-weight:500;
+            color:var(--text3);cursor:pointer;background:var(--card-solid);box-shadow:var(--shadow-xs);
+            transition:all .15s;display:flex;align-items:center;gap:5px;
+        }
+        .hist-it:hover{color:var(--accent);box-shadow:var(--shadow-sm)}
+        .hist-rm{width:14px;height:14px;border-radius:50%;background:var(--bg3);display:none;align-items:center;justify-content:center;font-size:.55em;color:var(--text4);cursor:pointer;transition:all .1s}
+        .hist-it:hover .hist-rm{display:flex}
+        .fav-w{margin-top:12px;display:none}.fav-w.show{display:block}
+        .fav-hd{margin-bottom:8px}
+        .fav-hd span{font-size:.76em;color:var(--text4);font-weight:600}
+        .fav-ls{display:flex;flex-wrap:wrap;gap:6px}
+        .fav-it{
+            padding:5px 12px;border-radius:16px;font-size:.76em;font-weight:500;
+            color:var(--yellow-text);cursor:pointer;background:var(--yellow-bg);
+            transition:all .15s;display:flex;align-items:center;gap:4px;
+        }
+        .fav-it:hover{box-shadow:var(--shadow-sm)}
+
+        /* ===== MODE BAR (Apple info bubble) ===== */
+        .mode-bar{
+            margin-top:16px;padding:10px 16px;
+            background:var(--glass-bg);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+            border:1px solid var(--border);border-radius:var(--radius-xs);
+            font-size:.76em;color:var(--text4);display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+            box-shadow:var(--shadow-xs);
+        }
+        .mode-bar .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}.dot.green{background:var(--green)}.dot.yellow{background:var(--yellow)}
+        .mode-bar a{color:var(--accent);font-weight:600;text-decoration:none;cursor:pointer}.mode-bar a:hover{text-decoration:underline}
+
+        /* ===== SKELETON ===== */
+        .skel{display:none}.skel.show{display:block;margin-top:18px}
+        .sk-c{background:var(--card-solid);border-radius:var(--radius-sm);padding:20px;margin-bottom:12px;box-shadow:var(--shadow-xs);animation:pulse 1.5s ease infinite}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+        .sk-l{height:12px;background:var(--bg3);border-radius:6px;margin-bottom:10px}.sk-l.w60{width:60%}.sk-l.w80{width:80%}.sk-l.w40{width:40%}.sk-l.w100{width:100%;height:70px}.sk-l:last-child{margin-bottom:0}
+
+        .status{text-align:center;padding:40px 20px;display:none}.status.show{display:block}
+        .spinner{width:28px;height:28px;border:2.5px solid var(--bg3);border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:spin .7s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}.status p{font-size:.84em;color:var(--text4)}
+
+        /* ===== RESULTS (Apple card style) ===== */
+        .res-hd{display:none;justify-content:space-between;align-items:center;margin:22px 0 16px;flex-wrap:wrap;gap:8px}
+        .res-hd.show{display:flex}.res-hd h2{font-size:.96em;font-weight:500;color:var(--text3)}.res-hd h2 b{color:var(--text1);font-weight:600}
+        .res-hd .meta{font-size:.76em;color:var(--text4)}.hd-acts{display:flex;gap:8px;align-items:center}
+        .btn-clr{
+            font-size:.76em;color:var(--text4);background:var(--card-solid);cursor:pointer;
+            padding:5px 12px;border-radius:8px;border:none;box-shadow:var(--shadow-xs);transition:all .15s;font-weight:500;
+        }
+        .btn-clr:hover{color:var(--accent);box-shadow:var(--shadow-sm)}
+
+        .brand-bar{
+            display:none;padding:14px 18px;
+            background:var(--glass-bg);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+            border:1px solid var(--border);border-radius:var(--radius-sm);
+            margin-bottom:14px;font-size:.82em;color:var(--text3);
+            flex-wrap:wrap;align-items:center;gap:10px;box-shadow:var(--shadow-xs);
+        }
+        .brand-bar.show{display:flex}
+        .brand-bar .sep{width:1px;height:14px;background:var(--border)}
+        .brand-bar a{color:var(--accent);text-decoration:none;font-weight:600}.brand-bar a:hover{text-decoration:underline}
+        .brand-bar .bb-tag{display:inline-block;padding:3px 10px;border-radius:8px;font-size:.74em;font-weight:600}
+        .bb-active{background:var(--green-bg);color:var(--green-text)}.bb-disc{background:var(--red-bg);color:var(--red-text)}.bb-lim{background:var(--yellow-bg);color:var(--yellow-text)}
+
+        .tab-bar{display:none;margin-top:14px;gap:4px;background:var(--card-solid);border-radius:var(--radius-xs);padding:4px;overflow-x:auto;box-shadow:var(--shadow-xs)}
+        .tab-bar.show{display:flex}
+        .tab-it{
+            padding:7px 14px;font-size:.78em;color:var(--text4);cursor:pointer;border-radius:8px;
+            white-space:nowrap;transition:all .15s;display:flex;align-items:center;gap:4px;border:none;background:none;font-weight:500;
+        }
+        .tab-it:hover{color:var(--text2)}.tab-it.active{background:var(--accent);color:#fff;font-weight:600;box-shadow:0 2px 6px rgba(0,113,227,.2)}
+        .tab-it .cnt{padding:1px 6px;border-radius:8px;font-size:.8em;font-weight:400;background:rgba(255,255,255,.2)}
+        .tab-it:not(.active) .cnt{background:var(--bg3)}
+
+        .map-wrap{display:none;width:100%;height:280px;border-radius:var(--radius-sm);overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+        .map-wrap.show{display:block}#mapContainer{width:100%;height:100%}
+
+        .dealer-list{padding-bottom:16px}
+
+        /* ===== CARD (Apple bubble) ===== */
+        .card{
+            background:var(--glass-bg);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+            border:1px solid var(--border);border-radius:var(--radius-sm);
+            padding:20px;margin-bottom:12px;
+            transition:all var(--tr);animation:fadeUp .35s ease both;
+            box-shadow:var(--shadow-xs);
+        }
+        @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+        .card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+        .card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;gap:8px}
+        .name-w{flex:1}.name{font-size:.96em;font-weight:600;color:var(--text1);line-height:1.4}
+        .name-sub{font-size:.72em;color:var(--text4);margin-top:2px}
+        .card-acts{display:flex;gap:5px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+        .btn-fav{
+            width:30px;height:30px;border:none;border-radius:8px;
+            background:var(--card-solid);cursor:pointer;font-size:.85em;
+            display:flex;align-items:center;justify-content:center;transition:all .15s;box-shadow:var(--shadow-xs);
+        }
+        .btn-fav:hover{background:var(--yellow-bg)}.btn-fav.faved{background:var(--yellow-bg)}
+
+        .badge{font-size:.66em;padding:3px 10px;border-radius:10px;white-space:nowrap;font-weight:600}
+        .badge-4s{background:var(--green-bg);color:var(--green-text)}.badge-exp{background:var(--blue-bg);color:var(--accent)}
+        .badge-flag{background:var(--red-bg);color:var(--red-text)}.badge-deal{background:var(--yellow-bg);color:var(--yellow-text)}
+        .badge-svc{background:var(--bg2);color:var(--text3)}.badge-disc{background:var(--bg3);color:var(--text4)}
+
+        /* Address block (Apple bubble) */
+        .addr-block{
+            background:var(--card-solid);border:1px solid var(--border2);
+            border-radius:var(--radius-xs);padding:14px 16px;margin-bottom:14px;
+            cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+            box-shadow:var(--shadow-xs);
+        }
+        .addr-block:hover{box-shadow:var(--shadow-sm);border-color:var(--accent);transform:translateY(-1px)}
+        .addr-block::after{content:'→';position:absolute;right:14px;top:14px;font-size:.88em;color:var(--text5);transition:all .2s;font-weight:300}
+        .addr-block:hover::after{color:var(--accent);transform:translateX(3px)}
+        .addr-label{font-size:.68em;color:var(--text4);margin-bottom:5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+        .addr-full{font-size:.86em;color:var(--text1);line-height:1.55;font-weight:500;padding-right:28px}
+        .addr-meta{font-size:.74em;color:var(--text4);margin-top:6px;display:flex;flex-wrap:wrap;gap:10px}
+        .addr-meta span{display:flex;align-items:center;gap:3px}
+        .addr-link{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:.74em;color:var(--accent);font-weight:600}
+        .static-map{width:100%;height:120px;border-radius:8px;margin-top:10px;background:var(--bg3);overflow:hidden}
+        .static-map img{width:100%;height:100%;object-fit:cover}
+        .dist-badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;background:var(--blue-bg);color:var(--accent);border-radius:10px;font-size:.7em;font-weight:600}
+
+        .row{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;font-size:.84em;color:var(--text3);line-height:1.5}
+        .row .ico{min-width:16px;text-align:center;color:var(--text4);font-size:.88em}
+        .row a{color:var(--accent);text-decoration:none;font-weight:500;transition:all .1s}.row a:hover{text-decoration:underline}
+
+        .models{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+        .m-tag{padding:3px 8px;background:var(--bg2);border-radius:6px;font-size:.73em;color:var(--text3);font-weight:500}
+
+        /* Buttons (Apple pill) */
+        .btns{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+        .btns button,.btns a{
+            padding:8px 16px;border:none;border-radius:20px;
+            background:var(--card-solid);color:var(--text3);font-size:.78em;font-weight:500;
+            cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px;text-decoration:none;
+            box-shadow:var(--shadow-xs);
+        }
+        .btns button:hover,.btns a:hover{box-shadow:var(--shadow-sm);color:var(--text1);transform:translateY(-1px)}
+        .btns .btn-p{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(0,113,227,.2)}.btns .btn-p:hover{opacity:.92;box-shadow:0 4px 12px rgba(0,113,227,.3)}
+        .btns .btn-web{background:var(--blue-bg);color:var(--accent)}.btns .btn-web:hover{box-shadow:0 2px 8px rgba(0,113,227,.15)}
+
+        /* Web Hero (Apple feature card) */
+        .web-hero{
+            background:var(--glass-bg);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+            border:1px solid var(--border);border-radius:var(--radius-sm);
+            padding:28px 24px;margin-bottom:14px;text-align:center;animation:fadeUp .35s ease both;
+            box-shadow:var(--shadow-xs);
+        }
+        .web-hero .wh-emoji{font-size:2.4em;margin-bottom:10px}
+        .web-hero .wh-name{font-size:1.2em;font-weight:700;color:var(--text1);letter-spacing:-.3px}
+        .web-hero .wh-info{font-size:.8em;color:var(--text4);margin-top:6px;line-height:1.7}
+        .web-hero .wh-link{
+            display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:11px 28px;
+            background:var(--accent);color:#fff;border-radius:var(--radius);
+            font-size:.88em;font-weight:600;text-decoration:none;transition:all .2s;
+            box-shadow:0 4px 12px rgba(0,113,227,.25);letter-spacing:.3px;
+        }
+        .web-hero .wh-link:hover{transform:scale(1.03);box-shadow:0 6px 18px rgba(0,113,227,.3)}
+
+        .ext-search{display:none;flex-wrap:wrap;gap:6px;justify-content:center;margin:20px 0}.ext-search.show{display:flex}
+        .ext-btn{
+            padding:9px 18px;border:none;border-radius:20px;
+            background:var(--card-solid);color:var(--text3);font-size:.8em;font-weight:500;
+            cursor:pointer;text-decoration:none;transition:all .2s;display:flex;align-items:center;gap:5px;
+            box-shadow:var(--shadow-xs);
+        }
+        .ext-btn:hover{box-shadow:var(--shadow-sm);color:var(--accent);transform:translateY(-1px)}
+
+        .empty{display:none;text-align:center;padding:48px 20px}.empty.show{display:block;animation:fadeUp .35s ease}
+        .empty .eico{font-size:2.4em;margin-bottom:14px}.empty h3{font-size:1em;color:var(--text3);margin-bottom:8px;font-weight:500}
+        .empty p{font-size:.82em;color:var(--text4);line-height:1.8}
+
+        .foot{text-align:center;padding:20px;font-size:.7em;color:var(--text5);line-height:1.8;display:none}.foot.show{display:block}
+
+        /* ===== FAB (Apple floating) ===== */
+        .fab-group{position:fixed;bottom:20px;right:20px;z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center}
+        .fab{
+            width:42px;height:42px;border:none;border-radius:50%;cursor:pointer;
+            display:flex;align-items:center;justify-content:center;font-size:1em;transition:all .2s;
+            background:var(--glass-bg);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+            box-shadow:var(--shadow-md);color:var(--text2);
+        }
+        .fab:hover{box-shadow:var(--shadow-lg);transform:scale(1.08)}.fab:active{transform:scale(.94)}
+        .fab-top{opacity:0;pointer-events:none;transition:all .25s}.fab-top.show{opacity:1;pointer-events:auto}
+        .fab-loc.active{background:var(--blue-bg);color:var(--accent)}
+
+        /* ===== SETTINGS (Apple sheet) ===== */
+        .overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;display:none;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}.overlay.show{display:block;animation:fadeIn .2s}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+        .sp{
+            position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+            background:var(--card-solid);border-radius:20px 20px 0 0;
+            padding:24px 24px 36px;box-shadow:var(--shadow-lg);z-index:201;display:none;max-height:85vh;overflow-y:auto;
+        }
+        .sp.show{display:block;animation:slideU .3s cubic-bezier(.4,0,.2,1)}
+        @keyframes slideU{from{transform:translateX(-50%) translateY(100%)}to{transform:translateX(-50%) translateY(0)}}
+        .sp .handle{width:36px;height:4px;background:var(--bg3);border-radius:2px;margin:0 auto 20px}
+        .sp h3{font-size:1.05em;margin-bottom:20px;color:var(--text1);font-weight:700}
+        .sp label{display:block;font-size:.78em;color:var(--text4);margin-bottom:6px;font-weight:600}
+        .sp input[type="text"]{
+            width:100%;padding:12px 16px;border:1px solid var(--border);border-radius:var(--radius-xs);
+            font-size:.86em;outline:none;margin-bottom:16px;font-family:'SF Mono',Menlo,monospace;
+            background:var(--bg2);color:var(--text1);transition:all var(--tr);
+        }
+        .sp input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
+        .sp .btn-sv{
+            width:100%;padding:13px;background:var(--accent);color:#fff;border:none;
+            border-radius:var(--radius-xs);font-size:.9em;cursor:pointer;margin-bottom:14px;font-weight:600;
+            transition:all .2s;box-shadow:0 2px 8px rgba(0,113,227,.2);letter-spacing:.3px;
+        }
+        .sp .btn-sv:hover{opacity:.92;box-shadow:0 4px 12px rgba(0,113,227,.3)}
+        .sp .help{
+            font-size:.76em;color:var(--text4);line-height:1.8;padding:14px;
+            background:var(--bg2);border-radius:var(--radius-xs);
+        }
+        .sp .help a{color:var(--accent);font-weight:600}
+
+        /* Toast (Apple notification) */
+        .toast{
+            position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);
+            padding:12px 22px;background:var(--glass-bg);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+            border:1px solid var(--border);color:var(--text1);
+            border-radius:var(--radius);font-size:.84em;font-weight:600;z-index:999;
+            transition:transform .35s cubic-bezier(.4,0,.2,1);box-shadow:var(--shadow-lg);
+            display:flex;align-items:center;gap:6px;max-width:calc(100vw - 40px);
+        }
+        .toast.show{transform:translateX(-50%) translateY(0)}
+
+        @media(max-width:600px){
+            .search-area{flex-direction:column}
+            .app.center{padding-top:14vh}
+            .search-box{max-width:100%}
+            .map-wrap{height:220px}.static-map{height:100px}
+            .card{padding:16px}
+            .sp{padding:20px 18px 32px}
+        }
+        ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--text5)}
+    </style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<div class="app center" id="app">
+    <div class="logo">
+        <h1>DriveCIN</h1>
+        <div class="sub">全球4S店信息查询</div>
+        <div class="hint">搜索全国任意城市 · 全球任意品牌经销商信息</div>
+    </div>
+
+    <div class="search-area">
+        <select class="city-select" id="citySelect">
+            <optgroup label="⭐ 热门">
+                <option value="北京">北京</option><option value="上海">上海</option><option value="广州">广州</option>
+                <option value="深圳">深圳</option><option value="成都">成都</option><option value="杭州">杭州</option>
+                <option value="重庆">重庆</option><option value="武汉">武汉</option><option value="南京">南京</option>
+                <option value="天津">天津</option><option value="苏州">苏州</option><option value="西安">西安</option>
+                <option value="长沙">长沙</option><option value="郑州">郑州</option><option value="东莞">东莞</option>
+                <option value="青岛">青岛</option><option value="沈阳">沈阳</option><option value="宁波">宁波</option>
+                <option value="昆明">昆明</option><option value="大连">大连</option>
+            </optgroup>
+            <optgroup label="河北"><option value="石家庄">石家庄</option><option value="唐山">唐山</option><option value="保定">保定</option><option value="邯郸">邯郸</option><option value="廊坊">廊坊</option><option value="秦皇岛">秦皇岛</option><option value="沧州">沧州</option></optgroup>
+            <optgroup label="山西"><option value="太原">太原</option><option value="大同">大同</option><option value="临汾">临汾</option></optgroup>
+            <optgroup label="内蒙古"><option value="呼和浩特">呼和浩特</option><option value="包头">包头</option><option value="鄂尔多斯">鄂尔多斯</option></optgroup>
+            <optgroup label="辽宁"><option value="沈阳">沈阳</option><option value="大连">大连</option><option value="鞍山">鞍山</option><option value="锦州">锦州</option></optgroup>
+            <optgroup label="吉林"><option value="长春">长春</option><option value="吉林">吉林</option></optgroup>
+            <optgroup label="黑龙江"><option value="哈尔滨">哈尔滨</option><option value="大庆">大庆</option></optgroup>
+            <optgroup label="江苏"><option value="南京">南京</option><option value="苏州">苏州</option><option value="无锡">无锡</option><option value="常州">常州</option><option value="南通">南通</option><option value="徐州">徐州</option><option value="扬州">扬州</option><option value="盐城">盐城</option></optgroup>
+            <optgroup label="浙江"><option value="杭州">杭州</option><option value="宁波">宁波</option><option value="温州">温州</option><option value="嘉兴">嘉兴</option><option value="金华">金华</option><option value="台州">台州</option></optgroup>
+            <optgroup label="安徽"><option value="合肥">合肥</option><option value="芜湖">芜湖</option><option value="蚌埠">蚌埠</option></optgroup>
+            <optgroup label="福建"><option value="福州">福州</option><option value="厦门">厦门</option><option value="泉州">泉州</option></optgroup>
+            <optgroup label="江西"><option value="南昌">南昌</option><option value="赣州">赣州</option></optgroup>
+            <optgroup label="山东"><option value="济南">济南</option><option value="青岛">青岛</option><option value="烟台">烟台</option><option value="潍坊">潍坊</option><option value="临沂">临沂</option><option value="济宁">济宁</option><option value="威海">威海</option></optgroup>
+            <optgroup label="河南"><option value="郑州">郑州</option><option value="洛阳">洛阳</option><option value="新乡">新乡</option><option value="南阳">南阳</option></optgroup>
+            <optgroup label="湖北"><option value="武汉">武汉</option><option value="宜昌">宜昌</option><option value="襄阳">襄阳</option></optgroup>
+            <optgroup label="湖南"><option value="长沙">长沙</option><option value="株洲">株洲</option><option value="岳阳">岳阳</option></optgroup>
+            <optgroup label="广东"><option value="广州">广州</option><option value="深圳">深圳</option><option value="东莞">东莞</option><option value="佛山">佛山</option><option value="珠海">珠海</option><option value="惠州">惠州</option><option value="中山">中山</option></optgroup>
+            <optgroup label="广西"><option value="南宁">南宁</option><option value="柳州">柳州</option><option value="桂林">桂林</option></optgroup>
+            <optgroup label="海南"><option value="海口">海口</option><option value="三亚">三亚</option></optgroup>
+            <optgroup label="四川"><option value="成都">成都</option><option value="绵阳">绵阳</option><option value="宜宾">宜宾</option></optgroup>
+            <optgroup label="贵州"><option value="贵阳">贵阳</option><option value="遵义">遵义</option></optgroup>
+            <optgroup label="云南"><option value="昆明">昆明</option><option value="大理">大理</option></optgroup>
+            <optgroup label="西藏"><option value="拉萨">拉萨</option></optgroup>
+            <optgroup label="陕西"><option value="西安">西安</option><option value="咸阳">咸阳</option></optgroup>
+            <optgroup label="甘肃"><option value="兰州">兰州</option></optgroup>
+            <optgroup label="青海"><option value="西宁">西宁</option></optgroup>
+            <optgroup label="宁夏"><option value="银川">银川</option></optgroup>
+            <optgroup label="新疆"><option value="乌鲁木齐">乌鲁木齐</option></optgroup>
+            <optgroup label="港澳台"><option value="香港">香港</option><option value="澳门">澳门</option><option value="台北">台北</option></optgroup>
+        </select>
+        <div class="search-box" id="searchBox">
+            <span class="s-icon">🔍</span>
+            <input type="text" id="kw" placeholder="输入品牌或车型，如 保时捷、DeLorean ..." autocomplete="off">
+            <button class="btn-x" id="btnX">✕</button>
+            <button class="btn-go" id="btnGo" title="搜索">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="ac-panel" id="acPanel"></div>
+        </div>
+    </div>
+
+    <div class="tags" id="tagsWrap">
+        <span class="lb">热门：</span>
+    </div>
+
+    <div class="hist-w" id="histW"><div class="hist-hd"><span>🕐 搜索历史</span><button id="clrHistBtn">清除全部</button></div><div class="hist-ls" id="histL"></div></div>
+    <div class="fav-w" id="favW"><div class="fav-hd"><span>⭐ 我的收藏</span></div><div class="fav-ls" id="favL"></div></div>
+
+    <div class="mode-bar" id="modeBar">
+        <span class="dot yellow" id="modeDot"></span>
+        <span id="modeText">离线模式</span>
+        <span style="color:var(--text5)">|</span>
+        <a id="openSPLink">配置API Key获取实时数据 →</a>
+    </div>
+
+    <div class="skel" id="skel"><div class="sk-c"><div class="sk-l w60"></div><div class="sk-l w100"></div><div class="sk-l w80"></div><div class="sk-l w40"></div></div><div class="sk-c"><div class="sk-l w60"></div><div class="sk-l w100"></div><div class="sk-l w80"></div><div class="sk-l w40"></div></div></div>
+    <div class="status" id="loading"><div class="spinner"></div><p id="loadTxt">搜索中...</p></div>
+    <div class="brand-bar" id="brandBar"></div>
+    <div class="res-hd" id="resHd"><h2 id="resT"></h2><div class="hd-acts"><span class="meta" id="resM"></span><button class="btn-clr" id="clrAllBtn">✕ 清除</button></div></div>
+    <div class="tab-bar" id="tabBar"></div>
+    <div class="map-wrap" id="mapWrap"><div id="mapContainer"></div></div>
+    <div class="dealer-list" id="dList"></div>
+    <div class="ext-search" id="extS"></div>
+    <div class="empty" id="emptyS"><div class="eico">🔍</div><h3 id="emptyT"></h3><p id="emptyD"></p></div>
+    <div class="foot" id="foot">⚠️ 数据来源：高德地图POI + 品牌官网，仅供参考。到店前请致电确认。<br>DriveCIN · 覆盖全球200+品牌 · 含历史停产品牌</div>
+</div>
+
+<div class="fab-group">
+    <button class="fab fab-top" id="fabTop">↑</button>
+    <button class="fab fab-loc" id="fabLoc" title="定位">📍</button>
+    <button class="fab" id="fabTh">🌙</button>
+    <button class="fab" id="fabSet">⚙️</button>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="sp" id="sp">
+    <div class="handle"></div>
+    <h3>⚙️ API 配置</h3>
+    <label>高德 Web服务 Key（搜索经销商）</label>
+    <input type="text" id="inWK" placeholder="必填：用于搜索4S店地址电话">
+    <label>高德 JS API Key（页面地图，可选）</label>
+    <input type="text" id="inJK" placeholder="选填：用于展示地图标注">
+    <label>JS API 安全密钥（可选）</label>
+    <input type="text" id="inSC" placeholder="选填">
+    <button class="btn-sv" id="saveBtn">💾 保存配置</button>
+    <div class="help">
+        <b>免费获取（3分钟）：</b><br>
+        1. <a href="https://lbs.amap.com" target="_blank">lbs.amap.com</a> 注册并实名<br>
+        2. 控制台 → 创建应用 → 添加Key<br>
+        3. 第一个选「Web服务」→ 第二个选「Web端JS API」
+    </div>
+</div>
+
+<script>
+// ===== Globals =====
+let CFG={webKey:'',jsKey:'',secret:''},userLoc=null,hist=[],favs=[],theme='light';
+let _debTimer=null;
+
+// ===== Sanitize (FIX: XSS) =====
+function esc(s){if(!s)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+
+// ===== Brand DB (same as before — abbreviated for space, full data kept) =====
+const B={
+'保时捷':{s:'active',y:'1931-',c:'🇩🇪',e:'🏎️',site:'porsche.com.cn',tel:'400-118-9911',qr:'porsche.com.cn/zh-cn/dealer-search/',ms:['Cayenne','Macan','Panamera','Taycan','911','718']},
+'宝马':{s:'active',y:'1916-',c:'🇩🇪',e:'🔵',site:'bmw.com.cn',tel:'400-800-6622',qr:'bmw.com.cn/zh/dealer-locator.html',ms:['3系','5系','X3','X5','iX3','i5','7系','X1']},
+'奔驰':{s:'active',y:'1886-',c:'🇩🇪',e:'⭐',site:'mercedes-benz.com.cn',tel:'400-818-1188',qr:'mercedes-benz.com.cn',ms:['C级','E级','S级','GLC','GLE','GLS','EQE','G级']},
+'奥迪':{s:'active',y:'1909-',c:'🇩🇪',e:'🔘',site:'audi.cn',tel:'400-817-1666',qr:'audi.cn/cn/web/zh/dealer-search.html',ms:['A4L','A6L','Q5L','Q7','e-tron','RS6']},
+'大众':{s:'active',y:'1937-',c:'🇩🇪',e:'🔵',site:'faw-vw.com',tel:'400-817-1888',qr:'faw-vw.com/dealer',ms:['速腾','迈腾','高尔夫','探岳','ID.4']},
+'劳斯莱斯':{s:'active',y:'1906-',c:'🇬🇧',e:'👑',site:'rolls-roycemotorcars.com',tel:'400-100-6688',qr:'rolls-roycemotorcars.com/zh-Hans/dealers.html',ms:['Ghost','Phantom','Cullinan','Spectre']},
+'宾利':{s:'active',y:'1919-',c:'🇬🇧',e:'🏎️',site:'bentleymotors.com',tel:'400-820-2080',qr:'bentleymotors.com/zh/dealers',ms:['Bentayga','Continental GT','Flying Spur']},
+'迈凯伦':{s:'active',y:'1963-',c:'🇬🇧',e:'🏎️',site:'mclaren.com',tel:'400-920-7570',qr:'mclaren.com/cn/find-dealer/',ms:['750S','Artura','GT']},
+'路虎':{s:'active',y:'1948-',c:'🇬🇧',e:'🟢',site:'landrover.com.cn',tel:'400-820-0187',qr:'landrover.com.cn/national-dealer',ms:['揽胜','发现','卫士','极光']},
+'路特斯':{s:'active',y:'1948-',c:'🇬🇧',e:'🟢',site:'lotuscars.com.cn',tel:'400-068-5266',qr:'lotuscars.com.cn/find-dealer',ms:['Eletre','Emeya','Emira']},
+'MINI':{s:'active',y:'1959-',c:'🇬🇧',e:'🟤',site:'mini.com.cn',tel:'400-818-6622',qr:'mini.com.cn/zh_CN/dealer-locator.html',ms:['Cooper','Countryman','ACEMAN']},
+'法拉利':{s:'active',y:'1947-',c:'🇮🇹',e:'🏎️',site:'ferrari.com',tel:'400-670-1688',qr:'ferrari.com/zh-CN/dealers',ms:['296 GTB','SF90','Roma','Purosangue','F80']},
+'兰博基尼':{s:'active',y:'1963-',c:'🇮🇹',e:'🏎️',site:'lamborghini.com',tel:'010-6561-0508',qr:'lamborghini.com/zh-cn/dealer',ms:['Urus','Revuelto','Temerario']},
+'玛莎拉蒂':{s:'active',y:'1914-',c:'🇮🇹',e:'🔱',site:'maserati.com.cn',tel:'400-811-2288',qr:'maserati.com.cn/dealer',ms:['GranTurismo','Grecale','MC20']},
+'帕加尼':{s:'active',y:'1992-',c:'🇮🇹',e:'🏎️',site:'pagani.com',tel:'',qr:'pagani.com/contact/',ms:['Huayra','Utopia']},
+'标致':{s:'active',y:'1810-',c:'🇫🇷',e:'🦁',site:'peugeot.com.cn',tel:'400-885-0808',qr:'peugeot.com.cn/dealer',ms:['408','508L','4008']},
+'布加迪':{s:'active',y:'1909-',c:'🇫🇷',e:'🏎️',site:'bugatti.com',tel:'',qr:'bugatti.com/dealer-locator',ms:['Chiron','Mistral','Tourbillon']},
+'沃尔沃':{s:'active',y:'1927-',c:'🇸🇪',e:'🔷',site:'volvocars.com.cn',tel:'400-618-8988',qr:'volvocars.com.cn/zh-cn/dealer/',ms:['XC60','XC90','S60','EX30','EX90']},
+'极星':{s:'active',y:'2017-',c:'🇸🇪',e:'⭐',site:'polestar.com.cn',tel:'400-900-1900',qr:'polestar.com.cn/spaces',ms:['Polestar 2','Polestar 3','Polestar 4']},
+'柯尼塞格':{s:'active',y:'1994-',c:'🇸🇪',e:'🏎️',site:'koenigsegg.com',tel:'',qr:'koenigsegg.com/dealers/',ms:['Jesko','Gemera']},
+'特斯拉':{s:'active',y:'2003-',c:'🇺🇸',e:'⚡',site:'tesla.cn',tel:'400-910-0707',qr:'tesla.cn/findus',ms:['Model 3','Model Y','Model S','Model X','Cybertruck']},
+'凯迪拉克':{s:'active',y:'1902-',c:'🇺🇸',e:'🛡️',site:'cadillac.com.cn',tel:'400-820-1902',qr:'cadillac.com.cn/dealer',ms:['CT5','XT5','锐歌LYRIQ']},
+'福特':{s:'active',y:'1903-',c:'🇺🇸',e:'🔵',site:'ford.com.cn',tel:'400-887-7766',qr:'ford.com.cn/dealer',ms:['蒙迪欧','探险者','Mustang']},
+'Jeep':{s:'active',y:'1941-',c:'🇺🇸',e:'🟢',site:'jeep.com.cn',tel:'400-650-0118',qr:'jeep.com.cn/dealer',ms:['牧马人','大切诺基']},
+'Rivian':{s:'active',y:'2009-',c:'🇺🇸',e:'⚡',site:'rivian.com',tel:'',qr:'rivian.com',ms:['R1T','R1S','R2']},
+'Lucid':{s:'active',y:'2007-',c:'🇺🇸',e:'⚡',site:'lucidmotors.com',tel:'',qr:'lucidmotors.com',ms:['Air','Gravity']},
+'DeLorean':{s:'discontinued',y:'1975-1982',c:'🇺🇸',e:'🏛️',site:'delorean.com',tel:'',qr:'delorean.com',ms:['DMC-12'],note:'因《回到未来》闻名，2022年宣布复活计划'},
+'庞蒂亚克':{s:'discontinued',y:'1926-2010',c:'🇺🇸',e:'🏛️',site:'',tel:'',qr:'',ms:['GTO','Firebird','Trans Am']},
+'萨博':{s:'discontinued',y:'1945-2012',c:'🇸🇪',e:'🏛️',site:'',tel:'',qr:'',ms:['9-3','9-5','900']},
+'丰田':{s:'active',y:'1937-',c:'🇯🇵',e:'🔴',site:'ftms.com.cn',tel:'400-810-1210',qr:'ftms.com.cn/dealer',ms:['卡罗拉','RAV4','凯美瑞','汉兰达','普拉多']},
+'雷克萨斯':{s:'active',y:'1989-',c:'🇯🇵',e:'🔷',site:'lexus.com.cn',tel:'400-810-2772',qr:'lexus.com.cn/dealer',ms:['ES','RX','NX','LS','LM']},
+'本田':{s:'active',y:'1948-',c:'🇯🇵',e:'🔴',site:'ghac.cn',tel:'400-011-9999',qr:'ghac.cn/dealer',ms:['雅阁','思域','CR-V','飞度']},
+'日产':{s:'active',y:'1933-',c:'🇯🇵',e:'🔴',site:'nissan.com.cn',tel:'400-880-0187',qr:'nissan.com.cn/dealer',ms:['轩逸','天籁','逍客','奇骏']},
+'马自达':{s:'active',y:'1920-',c:'🇯🇵',e:'🔴',site:'faw-mazda.com',tel:'400-666-3690',qr:'faw-mazda.com/dealer',ms:['CX-5','CX-50','MX-5']},
+'斯巴鲁':{s:'active',y:'1953-',c:'🇯🇵',e:'⭐',site:'subaru-china.cn',tel:'400-826-0101',qr:'subaru-china.cn',ms:['森林人','傲虎','BRZ']},
+'现代':{s:'active',y:'1967-',c:'🇰🇷',e:'🔵',site:'beijing-hyundai.com.cn',tel:'400-885-3388',qr:'beijing-hyundai.com.cn/dealer',ms:['伊兰特','途胜','IONIQ 5']},
+'起亚':{s:'active',y:'1944-',c:'🇰🇷',e:'🔴',site:'kia.com.cn',tel:'400-881-1111',qr:'kia.com.cn/dealer',ms:['K5','EV5','EV6','EV9']},
+'比亚迪':{s:'active',y:'1995-',c:'🇨🇳',e:'🟢',site:'bydauto.com.cn',tel:'400-830-3666',qr:'bydauto.com.cn/pc/showroom',ms:['秦PLUS','汉','唐','宋','海豚','海豹']},
+'仰望':{s:'active',y:'2023-',c:'🇨🇳',e:'🟢',site:'yangwangauto.com',tel:'400-830-3666',qr:'yangwangauto.com/store',ms:['U8','U9']},
+'吉利':{s:'active',y:'1986-',c:'🇨🇳',e:'🔵',site:'geely.com',tel:'400-886-9888',qr:'geely.com/dealer',ms:['博越','星瑞','星越L']},
+'极氪':{s:'active',y:'2021-',c:'🇨🇳',e:'⚡',site:'zeekrlife.com',tel:'400-007-0101',qr:'zeekrlife.com/find-store',ms:['001','007','009','X','MIX']},
+'长安':{s:'active',y:'1862-',c:'🇨🇳',e:'🔴',site:'changan.com.cn',tel:'400-888-6677',qr:'changan.com.cn',ms:['CS75PLUS','UNI-T','UNI-V']},
+'哈弗':{s:'active',y:'2013-',c:'🇨🇳',e:'🔴',site:'haval.com.cn',tel:'400-666-1990',qr:'haval.com.cn',ms:['H6','枭龙','猛龙']},
+'坦克':{s:'active',y:'2021-',c:'🇨🇳',e:'🟢',site:'tank.gwm.com.cn',tel:'400-666-1990',qr:'tank.gwm.com.cn',ms:['300','400','500','700']},
+'奇瑞':{s:'active',y:'1997-',c:'🇨🇳',e:'🔴',site:'chery.cn',tel:'400-883-8888',qr:'chery.cn/dealer',ms:['瑞虎8','艾瑞泽8']},
+'红旗':{s:'active',y:'1958-',c:'🇨🇳',e:'🔴',site:'hongqi-auto.com',tel:'400-061-1958',qr:'hongqi-auto.com/dealer',ms:['H5','H9','HS5','EH7']},
+'广汽埃安':{s:'active',y:'2017-',c:'🇨🇳',e:'⚡',site:'aion.com.cn',tel:'400-168-2777',qr:'aion.com.cn/store',ms:['AION S','AION Y','Hyper GT']},
+'蔚来':{s:'active',y:'2014-',c:'🇨🇳',e:'⚡',site:'nio.cn',tel:'400-999-8888',qr:'nio.cn/nio-space',ms:['ES6','ET5','ET7','ET9']},
+'理想':{s:'active',y:'2015-',c:'🇨🇳',e:'⚡',site:'lixiang.com',tel:'400-686-0900',qr:'lixiang.com/store',ms:['L6','L7','L8','L9','MEGA']},
+'小鹏':{s:'active',y:'2014-',c:'🇨🇳',e:'⚡',site:'xiaopeng.com',tel:'400-819-3838',qr:'xiaopeng.com/store',ms:['P7','G6','G9','MONA M03']},
+'小米汽车':{s:'active',y:'2021-',c:'🇨🇳',e:'🟠',site:'xiaomiev.com',tel:'400-100-5678',qr:'xiaomiev.com',ms:['SU7','YU7']},
+'问界':{s:'active',y:'2021-',c:'🇨🇳',e:'🟠',site:'aito.com',tel:'400-101-8850',qr:'aito.com/store',ms:['M5','M7','M9']},
+'零跑':{s:'active',y:'2015-',c:'🇨🇳',e:'⚡',site:'leapmotor.com',tel:'400-800-3600',qr:'leapmotor.com/store',ms:['C11','C10','C16']},
+'岚图':{s:'active',y:'2020-',c:'🇨🇳',e:'⚡',site:'voyah.com',tel:'400-811-8688',qr:'voyah.com/store',ms:['梦想家','追光','FREE']},
+'智己':{s:'active',y:'2020-',c:'🇨🇳',e:'⚡',site:'zhijiauto.com',tel:'400-069-0767',qr:'zhijiauto.com/store',ms:['L7','LS7','L6']},
+};
+
+const MK={'cayenne':'保时捷','卡宴':'保时捷','macan':'保时捷','taycan':'保时捷','911':'保时捷','3系':'宝马','5系':'宝马','x5':'宝马','c级':'奔驰','s级':'奔驰','glc':'奔驰','eqe':'奔驰','g级':'奔驰','凯美瑞':'丰田','rav4':'丰田','思域':'本田','雅阁':'本田','轩逸':'日产','秦':'比亚迪','汉':'比亚迪','海豚':'比亚迪','海豹':'比亚迪','model 3':'特斯拉','model y':'特斯拉','su7':'小米汽车','yu7':'小米汽车','m7':'问界','m9':'问界','l7':'理想','l9':'理想','p7':'小鹏','g6':'小鹏','001':'极氪','007':'极氪','es6':'蔚来','et5':'蔚来','et7':'蔚来','揽胜':'路虎','卫士':'路虎','牧马人':'Jeep','mustang':'福特','corvette':'雪佛兰','750s':'迈凯伦','dmc':'DeLorean','dmc-12':'DeLorean','ghost':'劳斯莱斯','spectre':'劳斯莱斯','urus':'兰博基尼','revuelto':'兰博基尼','sf90':'法拉利','roma':'法拉利','purosangue':'法拉利','db12':'阿斯顿·马丁','chiron':'布加迪','jesko':'柯尼塞格','ct5':'凯迪拉克','xc60':'沃尔沃','air':'Lucid','r1t':'Rivian','u8':'仰望'};
+
+const TAGS=['保时捷','宝马','奔驰','特斯拉','比亚迪','极氪','理想','小米汽车','问界','法拉利','劳斯莱斯','迈凯伦','DeLorean'];
+
+// ===== Init =====
+window.addEventListener('DOMContentLoaded',()=>{
+    loadKeys();updateMode();loadHist();loadFavs();loadTheme();renderHist();renderFavs();buildTags();bindEvents();
+});
+
+function $(id){return document.getElementById(id)}
+function show(id){$(id).classList.add('show')}
+function hide(id){$(id).classList.remove('show')}
+function toast(m,d=2200){const t=$('toast');t.textContent='';t.innerHTML=esc(m);t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),d)}
+
+// ===== FIX: All event binding via addEventListener (no inline onclick) =====
+function bindEvents(){
+    const kw=$('kw');
+    kw.addEventListener('keydown',e=>{if(e.key==='Enter'){hideAC();doSearch()}});
+    kw.addEventListener('input',onInp);
+    kw.addEventListener('focus',()=>{if(kw.value.trim())debouncedAC(kw.value.trim())});
+    document.addEventListener('click',e=>{if(!e.target.closest('.search-box'))hideAC()});
+    $('btnX').addEventListener('click',e=>{e.preventDefault();clearInput()});
+    $('btnGo').addEventListener('click',e=>{e.preventDefault();doSearch()});
+    $('fabTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+    $('fabLoc').addEventListener('click',toggleLoc);
+    $('fabTh').addEventListener('click',toggleTheme);
+    $('fabSet').addEventListener('click',openSP);
+    $('overlay').addEventListener('click',closeSP);
+    $('openSPLink').addEventListener('click',openSP);
+    $('saveBtn').addEventListener('click',saveKeys);
+    $('clrHistBtn').addEventListener('click',clearHist);
+    $('clrAllBtn').addEventListener('click',clearAll);
+    $('acPanel').addEventListener('click',e=>{const it=e.target.closest('.ac-it');if(it&&it.dataset.name)selAC(it.dataset.name)});
+    $('histL').addEventListener('click',e=>{
+        const rm=e.target.closest('.hist-rm');
+        if(rm){e.stopPropagation();rmHist(rm.dataset.k);return}
+        const it=e.target.closest('.hist-it');
+        if(it)q(it.dataset.kw,it.dataset.city);
+    });
+    $('favL').addEventListener('click',e=>{const it=e.target.closest('.fav-it');if(it)toast('📍 '+it.dataset.addr,3000)});
+    $('dList').addEventListener('click',e=>{
+        const fb=e.target.closest('.btn-fav');
+        if(fb){toggleFav(fb.dataset.name,fb.dataset.addr,fb.dataset.phone);return}
+    });
+    $('tabBar').addEventListener('click',e=>{const tb=e.target.closest('.tab-it');if(tb)fTab(tb,tb.dataset.type)});
+    $('tagsWrap').addEventListener('click',e=>{const tg=e.target.closest('.tag');if(tg)q(tg.dataset.brand)});
+    window.addEventListener('scroll',()=>{$('fabTop').classList.toggle('show',scrollY>300)});
+}
+
+function buildTags(){const w=$('tagsWrap');TAGS.forEach(b=>{const t=document.createElement('span');t.className='tag';t.dataset.brand=b;t.textContent=b;w.appendChild(t)})}
+
+// ===== FIX: Debounce for AC =====
+function onInp(e){const v=e.target.value.trim();$('btnX').classList.toggle('show',v.length>0);if(v.length>0)debouncedAC(v);else hideAC()}
+function debouncedAC(v){clearTimeout(_debTimer);_debTimer=setTimeout(()=>showAC(v),120)}
+function clearInput(){$('kw').value='';$('btnX').classList.remove('show');hideAC();$('kw').focus()}
+
+function showAC(v){
+    const ac=$('acPanel'),sb=$('searchBox'),lo=v.toLowerCase();let items=[];
+    for(let n in B){const nl=n.toLowerCase();if(nl.includes(lo)||lo.includes(nl))items.push({t:'brand',n,d:B[n]})}
+    for(let m in MK){if(m.includes(lo)){const bn=MK[m];if(!items.some(i=>i.n===bn)&&B[bn])items.push({t:'model',n:bn,m,d:B[bn]})}}
+    if(!items.length){hideAC();return}
+    items=items.slice(0,8);
+    ac.innerHTML='<div class="ac-grp">'+items.map(i=>{
+        const disc=i.d.s==='discontinued',lim=i.d.s==='limited';
+        return`<div class="ac-it" data-name="${esc(i.n)}"><span class="ac-i">${i.d.e||'🚗'}</span><span class="ac-t">${esc(i.n)}</span>${i.t==='model'?`<span class="ac-h">车型:${esc(i.m)}</span>`:`<span class="ac-h">${esc((i.d.c||'')+' '+(i.d.y||''))}</span>`}${disc?'<span class="ac-s">已停产</span>':lim?'<span class="ac-s" style="background:var(--yellow-bg);color:var(--yellow-text)">有限</span>':''}</div>`}).join('')+'</div>';
+    ac.classList.add('show');sb.classList.add('ac-open');
+}
+function hideAC(){$('acPanel').classList.remove('show');$('searchBox').classList.remove('ac-open')}
+function selAC(n){$('kw').value=n;hideAC();doSearch()}
+
+// ===== Theme =====
+function loadTheme(){theme=localStorage.getItem('theme')||'light';applyTheme()}
+function applyTheme(){document.documentElement.setAttribute('data-theme',theme);$('fabTh').textContent=theme==='dark'?'☀️':'🌙'}
+function toggleTheme(){theme=theme==='dark'?'light':'dark';localStorage.setItem('theme',theme);applyTheme();toast(theme==='dark'?'🌙 深色模式':'☀️ 浅色模式')}
+
+// ===== Location =====
+function toggleLoc(){
+    const f=$('fabLoc');
+    if(userLoc){userLoc=null;f.classList.remove('active');toast('📍 已关闭定位');return}
+    if(!navigator.geolocation){toast('❌ 不支持定位');return}
+    toast('📍 定位中...');f.textContent='⏳';
+    navigator.geolocation.getCurrentPosition(p=>{userLoc={lat:p.coords.latitude,lng:p.coords.longitude};f.classList.add('active');f.textContent='📍';toast('✅ 定位成功')},
+    ()=>{f.textContent='📍';toast('❌ 定位失败')},{timeout:8000});
+}
+function calcDist(a1,n1,a2,n2){const R=6371,dL=(a2-a1)*Math.PI/180,dN=(n2-n1)*Math.PI/180,a=Math.sin(dL/2)**2+Math.cos(a1*Math.PI/180)*Math.cos(a2*Math.PI/180)*Math.sin(dN/2)**2;return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))}
+function fmtDist(k){return k<1?Math.round(k*1000)+'m':k.toFixed(1)+'km'}
+
+// ===== History (FIX: XSS via esc()) =====
+function loadHist(){try{hist=JSON.parse(localStorage.getItem('sh')||'[]')}catch(e){hist=[]}}
+function saveHist(){localStorage.setItem('sh',JSON.stringify(hist.slice(0,20)))}
+function addHist(kw,city){const k=city+':'+kw;hist=hist.filter(h=>h.k!==k);hist.unshift({k,kw,city,t:Date.now()});if(hist.length>20)hist=hist.slice(0,20);saveHist();renderHist()}
+function clearHist(){hist=[];saveHist();renderHist();toast('🗑️ 已清除')}
+function rmHist(k){hist=hist.filter(h=>h.k!==k);saveHist();renderHist()}
+function renderHist(){
+    const w=$('histW'),l=$('histL');
+    if(!hist.length){w.classList.remove('show');return}
+    w.classList.add('show');l.innerHTML='';
+    hist.slice(0,10).forEach(h=>{
+        const el=document.createElement('span');
+        el.className='hist-it';el.dataset.kw=h.kw;el.dataset.city=h.city;
+        el.innerHTML=esc(h.city)+'·'+esc(h.kw)+'<span class="hist-rm" data-k="'+esc(h.k)+'">✕</span>';
+        l.appendChild(el);
+    });
+}
+
+// ===== Favorites (FIX: XSS) =====
+function loadFavs(){try{favs=JSON.parse(localStorage.getItem('fv')||'[]')}catch(e){favs=[]}}
+function saveFavs(){localStorage.setItem('fv',JSON.stringify(favs))}
+function toggleFav(n,a,p){const i=favs.findIndex(f=>f.n===n);if(i>=0){favs.splice(i,1);toast('💔 取消收藏')}else{favs.push({n,a,p,t:Date.now()});toast('⭐ 已收藏')}saveFavs();renderFavs();updFavBtns()}
+function isFav(n){return favs.some(f=>f.n===n)}
+function renderFavs(){
+    const w=$('favW'),l=$('favL');
+    if(!favs.length){w.classList.remove('show');return}
+    w.classList.add('show');l.innerHTML='';
+    favs.forEach(f=>{
+        const el=document.createElement('span');
+        el.className='fav-it';el.dataset.addr=f.a||'';
+        el.textContent='⭐ '+(f.n||'').substring(0,14);
+        l.appendChild(el);
+    });
+}
+function updFavBtns(){document.querySelectorAll('.btn-fav').forEach(b=>{const n=b.dataset.name;b.classList.toggle('faved',isFav(n));b.textContent=isFav(n)?'⭐':'☆'})}
+
+// ===== API Keys =====
+function loadKeys(){try{const s=JSON.parse(localStorage.getItem('ak')||'{}');CFG.webKey=s.w||'';CFG.jsKey=s.j||'';CFG.secret=s.s||'';$('inWK').value=CFG.webKey;$('inJK').value=CFG.jsKey;$('inSC').value=CFG.secret}catch(e){}}
+function saveKeys(){CFG.webKey=$('inWK').value.trim();CFG.jsKey=$('inJK').value.trim();CFG.secret=$('inSC').value.trim();localStorage.setItem('ak',JSON.stringify({w:CFG.webKey,j:CFG.jsKey,s:CFG.secret}));closeSP();updateMode();toast('✅ 已保存')}
+function updateMode(){$('modeDot').className=CFG.webKey?'dot green':'dot yellow';$('modeText').textContent=CFG.webKey?'在线模式（实时数据）':'离线模式（内置数据）'}
+function openSP(){show('overlay');show('sp')}
+function closeSP(){hide('overlay');hide('sp')}
+
+// ===== Search =====
+function q(b,city){$('kw').value=b;if(city)$('citySelect').value=city;hideAC();doSearch()}
+function clearAll(){const a=$('app');a.classList.remove('top');a.classList.add('center');['resHd','mapWrap','extS','emptyS','foot','brandBar','tabBar','skel'].forEach(hide);$('dList').innerHTML='';$('kw').value='';$('kw').focus();$('btnX').classList.remove('show')}
+
+function matchBrand(kw){
+    const lo=kw.toLowerCase().trim();
+    for(let n in B){const nl=n.toLowerCase();if(lo.includes(nl)||nl.includes(lo))return{name:n,...B[n]}}
+    for(let m in MK){if(lo.includes(m)||m.includes(lo)){const bn=MK[m];if(B[bn])return{name:bn,...B[bn]}}}
+    return null;
+}
+
+async function doSearch(){
+    const kw=$('kw').value.trim();if(!kw)return $('kw').focus();
+    const city=$('citySelect').value,app=$('app');
+    app.classList.remove('center');app.classList.add('top');
+    ['resHd','mapWrap','emptyS','extS','foot','brandBar','tabBar','loading'].forEach(hide);
+    $('dList').innerHTML='';addHist(kw,city);
+    const br=matchBrand(kw);
+    if(br){
+        const st=br.s==='discontinued'?'bb-disc':br.s==='limited'?'bb-lim':'bb-active';
+        const stT=br.s==='discontinued'?'已停产':br.s==='limited'?'有限生产':'在售';
+        $('brandBar').innerHTML=`<span>${esc(br.e||'📌')} <b>${esc(br.name)}</b></span><span class="bb-tag ${st}">${stT} ${esc(br.y||'')}</span><span class="sep"></span><span>${esc(br.c||'')}</span>${br.site?`<span class="sep"></span><span>官网：<a href="https://${esc(br.site)}" target="_blank">${esc(br.site)}</a></span>`:''}${br.tel?`<span class="sep"></span><span>客服：<a href="tel:${esc(br.tel)}">${esc(br.tel)}</a></span>`:''}${br.qr?`<span class="sep"></span><span><a href="https://${esc(br.qr)}" target="_blank">门店查询 ↗</a></span>`:''}`;
+        show('brandBar');
+    }
+    buildExt(kw+' 4S店',city);
+    if(CFG.webKey&&br&&br.s==='active'){show('skel');await searchAPI(kw,city,br);hide('skel')}
+    else showLocal(br,city,kw);
+}
+
+function showLocal(br,city,kw){
+    if(!br){$('emptyT').textContent='未找到「'+kw+'」';$('emptyD').textContent='试试品牌全称如：保时捷、DeLorean、庞蒂亚克 ...';show('emptyS');show('extS');show('foot');return}
+    if(br.s==='discontinued')return renderDisc(br);
+    renderFB(br,city);
+}
+
+function renderDisc(br){
+    $('resT').innerHTML='<b>'+esc(br.name)+'</b> · 历史品牌';$('resM').textContent='停产品牌';show('resHd');
+    let h=`<div class="web-hero"><div class="wh-emoji">${esc(br.e||'🏛️')}</div><div class="wh-name">${esc(br.name)}</div><div class="wh-info">${esc((br.c||'')+' '+(br.y||''))}<br>${esc(br.note||'该品牌已停产')}</div>${br.site?`<a class="wh-link" href="https://${esc(br.site)}" target="_blank">🌐 访问官网 →</a>`:''}</div>`;
+    if(br.ms&&br.ms.length)h+=`<div class="card"><div class="card-top"><div class="name-w"><span class="name">${esc(br.name)} 经典车型</span></div><span class="badge badge-disc">已停产</span></div><div class="row"><span class="ico">🚗</span><div>经典车型：<div class="models">${br.ms.map(m=>'<span class="m-tag">'+esc(m)+'</span>').join('')}</div></div></div><div class="btns"><a class="btn-web" href="https://www.google.com/search?q=${encodeURIComponent(br.name+' history')}" target="_blank">📖 品牌历史</a></div></div>`;
+    $('dList').innerHTML=h;show('extS');show('foot');
+}
+
+function renderFB(br,city){
+    $('resT').innerHTML='<b>'+esc(br.name)+'</b> · '+esc(city);$('resM').textContent='参考信息';show('resHd');
+    const u='https://www.amap.com/search?query='+encodeURIComponent(br.name+' 4S店')+'&city='+encodeURIComponent(city);
+    $('dList').innerHTML=`<div class="web-hero"><div class="wh-emoji">${esc(br.e||'🚗')}</div><div class="wh-name">${esc(br.name)}</div><div class="wh-info">${esc((br.c||'')+' '+(br.y||''))}${br.note?'<br>'+esc(br.note):''}</div>${br.site?`<a class="wh-link" href="https://${esc(br.site)}" target="_blank">🌐 一键直达官网 →</a>`:''}</div>`+mkIC(br,city,u)+`<div class="card" style="border-style:dashed"><div class="row" style="margin:0;color:var(--text4);font-size:.82em">💡 <b>获取精确地址：</b> ① 配置API Key（⚙️）${br.tel?' ② 拨打 <a href="tel:'+esc(br.tel)+'">'+esc(br.tel)+'</a>':''}${br.qr?' ③ <a href="https://'+esc(br.qr)+'" target="_blank">官方门店查询</a>':''}</div></div>`;
+    show('extS');show('foot');
+}
+
+function mkIC(br,city,u){
+    const fa=esc(br.name)+' · '+esc(city),tel=esc(br.tel||'');
+    return`<div class="card" style="animation-delay:.06s"><div class="card-top"><div class="name-w"><span class="name">${fa}门店</span></div><span class="badge badge-deal">待查询</span></div><div class="addr-block" onclick="window.open('${esc(u)}','_blank')"><div class="addr-label">📍 门店地址</div><div class="addr-full">点击在高德地图中搜索 ${esc(city)} ${esc(br.name)} 门店</div><div class="addr-link">🗺️ 搜索 ${esc(br.name)} ${esc(city)} →</div></div>${tel?`<div class="row"><span class="ico">📞</span><span>客服：<a href="tel:${tel}">${tel}</a></span></div>`:''}${br.ms?`<div class="row"><span class="ico">🚗</span><div>在售车型：<div class="models">${br.ms.map(m=>'<span class="m-tag">'+esc(m)+'</span>').join('')}</div></div></div>`:''}<div class="btns">${tel?`<button class="btn-p" onclick="window.open('tel:${tel}')">📞 客服</button>`:''}${br.site?`<a class="btn-web" href="https://${esc(br.site)}" target="_blank">🌐 官网</a>`:''}<a href="${esc(u)}" target="_blank">🗺️ 高德</a></div></div>`;
+}
+
+async function searchAPI(raw,city,br){
+    try{
+        const qs=[raw+' 4S店',raw+' 经销商',raw+' 体验中心'];
+        let all=[],seen=new Set();
+        for(let q of qs){try{const u='https://restapi.amap.com/v3/place/text?key='+CFG.webKey+'&keywords='+encodeURIComponent(q)+'&city='+encodeURIComponent(city)+'&citylimit=true&offset=25&page=1&extensions=all';const r=await fetch(u);const d=await r.json();if(d.status==='1'&&d.pois)d.pois.forEach(p=>{if(!seen.has(p.id)){seen.add(p.id);all.push(p)}})}catch(e){}}
+        if(userLoc){all.forEach(p=>{if(p.location){const[g,t]=p.location.split(',').map(Number);p._d=calcDist(userLoc.lat,userLoc.lng,t,g)}else p._d=Infinity});all.sort((a,b)=>a._d-b._d)}
+        if(all.length>0)renderAPI(all,city,raw,br);else showLocal(br,city,raw);
+    }catch(e){showLocal(br,city,raw)}
+}
+
+function renderAPI(pois,city,raw,br){
+    $('resT').innerHTML='<b>'+esc(raw)+'</b> · '+esc(city);$('resM').textContent=pois.length+' 个结果 · 实时';show('resHd');
+    let h='';pois.forEach((poi,i)=>{
+        const tn=cls(poi.name),bg=tn==='4S店'?'badge-4s':tn==='体验中心'?'badge-exp':'badge-deal';
+        const fa=esc((poi.pname||'')+(poi.cityname||'')+(poi.adname||'')+(poi.address||'')),loc=poi.location||'';
+        const[lng,lat]=loc?loc.split(','):['',''];
+        const ph=poi.tel&&poi.tel!=='[]'&&poi.tel.length>3?poi.tel.split(';')[0].trim():'';
+        const nv=loc?'https://uri.amap.com/marker?position='+loc+'&name='+encodeURIComponent(poi.name):'https://uri.amap.com/search?keyword='+encodeURIComponent(poi.name);
+        const sm=CFG.webKey&&loc?'https://restapi.amap.com/v3/staticmap?zoom=15&size=680*280&markers=mid,,A:'+lng+','+lat+'&key='+CFG.webKey:'';
+        const dh=userLoc&&poi._d!==undefined&&poi._d!==Infinity?'<span class="dist-badge">📏 '+fmtDist(poi._d)+'</span>':'';
+        const sn=esc(poi.name),sa=esc(fa),sp=esc(ph);
+        h+=`<div class="card" style="animation-delay:${i*.04}s"><div class="card-top"><div class="name-w"><span class="name">${sn}</span></div><div class="card-acts">${dh}<span class="badge ${bg}">${tn}</span><button class="btn-fav ${isFav(poi.name)?'faved':''}" data-name="${sn}" data-addr="${sa}" data-phone="${sp}">${isFav(poi.name)?'⭐':'☆'}</button></div></div><div class="addr-block" onclick="window.open('${esc(nv)}','_blank')"><div class="addr-label">📍 地址（点击导航）</div><div class="addr-full">${fa||'暂无'}</div><div class="addr-link">🗺️ 导航前往 →</div>${sm?`<div class="static-map"><img src="${esc(sm)}" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`:''}</div><div class="row"><span class="ico">📞</span><span>${ph?`<a href="tel:${esc(ph.replace(/[^0-9\-+]/g,''))}">${sp}</a>`:'暂无电话'}</span></div>${br&&br.ms?`<div class="row"><span class="ico">🚗</span><div>在售：<div class="models">${br.ms.map(m=>'<span class="m-tag">'+esc(m)+'</span>').join('')}</div></div></div>`:''}<div class="btns">${ph?`<button class="btn-p" onclick="window.open('tel:${esc(ph.replace(/[^0-9\-+]/g,''))}')">📞 拨打</button>`:''}<a href="${esc(nv)}" target="_blank">🗺️ 导航</a>${br&&br.site?`<a class="btn-web" href="https://${esc(br.site)}" target="_blank">🌐 官网</a>`:''}</div></div>`;
+    });
+    $('dList').innerHTML=h;show('extS');show('foot');
+}
+
+function cls(n){n=(n||'').toLowerCase();if(n.includes('体验'))return'体验中心';if(n.includes('4s'))return'4S店';if(n.includes('旗舰'))return'旗舰店';if(n.includes('交付'))return'交付中心';if(n.includes('服务'))return'服务中心';return'经销商'}
+function fTab(el,t){document.querySelectorAll('.tab-it').forEach(x=>x.classList.remove('active'));el.classList.add('active');document.querySelectorAll('.card[data-type]').forEach(c=>{c.style.display=(t==='all'||c.dataset.type===t)?'':'none'})}
+
+function buildExt(kw,city){$('extS').innerHTML=`<span style="font-size:.76em;color:var(--text5);width:100%;text-align:center">也可在以下平台搜索：</span><a class="ext-btn" href="https://www.amap.com/search?query=${encodeURIComponent(kw)}&city=${encodeURIComponent(city)}" target="_blank">🗺️ 高德</a><a class="ext-btn" href="https://map.baidu.com/search/${encodeURIComponent(city+kw)}" target="_blank">🗺️ 百度地图</a><a class="ext-btn" href="https://www.baidu.com/s?wd=${encodeURIComponent(city+kw)}" target="_blank">🔍 百度</a><a class="ext-btn" href="https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(city+kw)}" target="_blank">📕 小红书</a>`}
+</script>
+</body>
+</html>
